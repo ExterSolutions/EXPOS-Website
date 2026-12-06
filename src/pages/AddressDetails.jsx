@@ -82,6 +82,8 @@ function AddressDetails() {
     const [currentStore, setCurrentStore] = globalctx.currentStore;
     const [globalSelectedStore] = globalctx.selectedStore; // has cityCode from store-picker popup
     const storeOpen = globalctx.storeOpen; // reactive — no race condition
+    const storeBusy = globalctx.storeBusy;
+    const markStoreBusy = globalctx.markStoreBusy;
 
     const [postalCodeOp, setPostalCodeOp] = useState([]);
     const [loading, setLoading] = useState(false);
@@ -348,7 +350,7 @@ function AddressDetails() {
 
         // Block ordering when kitchen is closed
         console.log('[KitchenClosed][AddressDetails] onSubmit called — storeOpen =', storeOpen);
-        if (storeOpen === false) {
+        if (storeOpen === false || storeBusy === true) {
             console.log('[KitchenClosed][AddressDetails] 🔴 BLOCKED — showing modal');
             setShowKitchenClosed(true);
             return;
@@ -465,6 +467,13 @@ function AddressDetails() {
             try {
                 orderResponse = await orderPlace(buildOrderPayload(false));
             } catch (placeErr) {
+                if (placeErr?.response?.status === 423 || placeErr?.response?.data?.code === 'STORE_BUSY') {
+                    markStoreBusy?.(true);
+                    setShowKitchenClosed(true);
+                    setLoading(false);
+                    submittingRef.current = false;
+                    return;
+                }
                 if (placeErr?.response?.status === 409 && (placeErr?.response?.data?.quote_changed || placeErr?.response?.data?.quote_expired)) {
                     let updatedQuote = placeErr.response.data.delivery_breakdown || placeErr.response.data.updated_quote || null;
                     if (!updatedQuote) {

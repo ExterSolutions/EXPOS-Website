@@ -9,12 +9,25 @@
  */
 import { useContext } from 'react';
 import { GlobalContext } from '../../context/GlobalContext';
+import { useSiteDataContext } from '../../context/SiteDataContext';
 
 const KitchenClosedModal = ({ isOpen, onClose }) => {
     const ctx = useContext(GlobalContext);
+    const { siteData } = useSiteDataContext();
+    const storeOpen        = ctx?.storeOpen        ?? true;
+    const storeBusy        = ctx?.storeBusy        ?? false;
+    const storeBusyUntil   = ctx?.storeBusyUntilIso ?? null;
+    const [selectedStore]  = ctx?.selectedStore    || [null];
     const storeHoursString = ctx?.storeHoursString ?? window.__storeHoursString ?? null;
 
     if (!isOpen) return null;
+
+    const isBusyMode = storeOpen && storeBusy;
+    const phone = selectedStore?.pickup_number || siteData?.contact_phone || '';
+    const telHref = phone ? `tel:${phone.replace(/[^\d+]/g, '')}` : '';
+    const resumeTimeText = storeBusyUntil
+        ? new Date(storeBusyUntil).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+        : '';
 
     return (
         <>
@@ -79,7 +92,7 @@ const KitchenClosedModal = ({ isOpen, onClose }) => {
                             letterSpacing: '-0.3px',
                         }}
                     >
-                        Kitchen is Closed
+                        {isBusyMode ? 'Store is Busy Right Now' : 'Kitchen is Closed'}
                     </h2>
                 </div>
 
@@ -92,10 +105,48 @@ const KitchenClosedModal = ({ isOpen, onClose }) => {
                         lineHeight: 1.6,
                         fontFamily: "'Inter', sans-serif",
                     }}>
-                        We're not currently accepting orders. Please come back during our opening hours.
+                        {isBusyMode
+                            ? 'Store is busy right now. Please try calling us for faster response or try again later.'
+                            : "We're not currently accepting orders. Please come back during our opening hours."}
                     </p>
 
-                    {storeHoursString && (
+                    {isBusyMode && resumeTimeText && (
+                        <p style={{
+                            margin: '0 0 12px',
+                            color: '#92400e',
+                            fontSize: '0.9rem',
+                            fontWeight: 600,
+                            fontFamily: "'Inter', sans-serif",
+                        }}>
+                            Online ordering is expected to resume around {resumeTimeText}.
+                        </p>
+                    )}
+
+                    {isBusyMode && phone && (
+                        <a
+                            href={telHref}
+                            style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 8,
+                                background: '#fff3e0',
+                                border: '1.5px solid #ffb74d',
+                                borderRadius: 10,
+                                padding: '9px 18px',
+                                marginTop: 4,
+                                marginBottom: 4,
+                                color: '#e65100',
+                                fontWeight: 700,
+                                fontSize: '0.95rem',
+                                textDecoration: 'none',
+                                fontFamily: "'Inter', sans-serif",
+                            }}
+                        >
+                            📞 Call Store: {phone}
+                        </a>
+                    )}
+
+                    {!isBusyMode && storeHoursString && (
                         <div style={{
                             display: 'inline-flex',
                             alignItems: 'center',

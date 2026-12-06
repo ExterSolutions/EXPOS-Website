@@ -1,4 +1,4 @@
-import { createContext, useState, useEffect, useMemo } from "react";
+import { createContext, useState, useEffect, useMemo, useCallback } from "react";
 import { useSelector, useDispatch } from "react-redux";
 import { LOGIN_SUCCESS } from "../redux/authProvider/actionType";
 import CartFunction from "../components/cart";
@@ -572,6 +572,61 @@ export const GlobalProvider = ({ children }) => {
     window.__storeHoursString = storeHoursString;
   }, [storeOpen, storeHoursString]);
 
+  // ── Store Busy (Cashier Pause Online Orders) ─────────────────────────────────
+  const [busyOverride, setBusyOverride] = useState(null);
+
+  useEffect(() => {
+    setBusyOverride(null);
+  }, [selectedStore?.code, selectedStore?.online_orders_paused, selectedStore?.online_paused_until_iso]);
+
+  const storeBusy = useMemo(() => {
+    if (busyOverride !== null) return busyOverride;
+    if (!selectedStore?.online_orders_paused) return false;
+    if (selectedStore?.online_paused_until_iso) {
+      const untilMs = Date.parse(selectedStore.online_paused_until_iso);
+      if (!Number.isNaN(untilMs) && Date.now() >= untilMs) {
+        return false;
+      }
+    }
+    return true;
+  }, [busyOverride, selectedStore]);
+
+  const storeBusyUntilIso = selectedStore?.online_paused_until_iso || null;
+  const markStoreBusy = useCallback((paused) => {
+    setBusyOverride(Boolean(paused));
+  }, []);
+
+  // Keep store pause/open state fresh on tab focus & every 60s
+  useEffect(() => {
+    const refreshStores = async () => {
+      try {
+        const res = await getStoreLocationByCity();
+        const cities = res?.data;
+        if (!Array.isArray(cities) || cities.length === 0) return;
+        setStoreLocations(cities);
+        setSelectedStore((prev) => {
+          if (!prev?.code) return prev;
+          for (const c of cities) {
+            const match = (c.storeLocations || []).find((s) => s.code === prev.code);
+            if (match) {
+              return { ...prev, ...match };
+            }
+          }
+          return prev;
+        });
+      } catch {
+        // Ignore transient network errors during background refresh
+      }
+    };
+    const onFocus = () => refreshStores();
+    window.addEventListener("focus", onFocus);
+    const id = setInterval(refreshStores, 60000);
+    return () => {
+      window.removeEventListener("focus", onFocus);
+      clearInterval(id);
+    };
+  }, []);
+
   // Recalculate cart totals whenever store or settings change
   useEffect(() => {
     // GUARD: Only recalculate if we have settings (to avoid zeroing out charges on initial load)
@@ -771,9 +826,12 @@ export const GlobalProvider = ({ children }) => {
     selectedStore: [selectedStore, setSelectedStore],
     updateSelectedStore,
     clearStoreSelection,
-    // ── Store hours ───────────────────────────────────────────────────────────
+    // ── Store hours & busy pause ─────────────────────────────────────────────
     storeOpen,
     storeHoursString,
+    storeBusy,
+    storeBusyUntilIso,
+    markStoreBusy,
   };
 
   return (

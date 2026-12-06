@@ -25,6 +25,7 @@ function Cart() {
     const [, setPayloadEdit] = globalCtx.productEdit || [undefined, () => {}];
     const [regUser, setRegUser] = globalCtx.regUser;
     const storeOpen = globalCtx.storeOpen; // reactive — updates as soon as settings load
+    const storeBusy = globalCtx.storeBusy;
     const [loading, setLoading] = useState(false);
     const [showKitchenClosed, setShowKitchenClosed] = useState(false);
     const user = useSelector((state) => state.user);
@@ -36,7 +37,7 @@ function Cart() {
     const handleCheckout = async () => {
         // Block checkout when kitchen is closed
         console.log('[KitchenClosed][Cart] handleCheckout called — storeOpen =', storeOpen);
-        if (storeOpen === false) {
+        if (storeOpen === false || storeBusy === true) {
             console.log('[KitchenClosed][Cart] 🔴 BLOCKED — showing modal');
             setShowKitchenClosed(true);
             return;

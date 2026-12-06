@@ -27,6 +27,8 @@ function PickupOrder() {
     const [currentCity] = globalctx.currentCity || [null];
     const [selectedType] = globalctx.selectedType;
     const storeOpen = globalctx.storeOpen; // reactive — no race condition
+    const storeBusy = globalctx.storeBusy;
+    const markStoreBusy = globalctx.markStoreBusy;
     const [taxPercent, setTaxPercent] = useState(0);
     const [taxAmount, setTaxAmount] = useState(0);
     const [convinencePer, setConvinencePer] = useState(0);
@@ -219,7 +221,7 @@ function PickupOrder() {
 
         // Block ordering when kitchen is closed
         console.log('[KitchenClosed][PickupOrder] handlePickupOrder called — storeOpen =', storeOpen);
-        if (storeOpen === false) {
+        if (storeOpen === false || storeBusy === true) {
             console.log('[KitchenClosed][PickupOrder] 🔴 BLOCKED — showing modal');
             setShowKitchenClosed(true);
             return;
@@ -290,6 +292,11 @@ function PickupOrder() {
         } catch (error) {
             submittingRef.current = false;
             setBusyLoader(false);
+            if (error?.response?.status === 423 || error?.response?.data?.code === 'STORE_BUSY') {
+                markStoreBusy?.(true);
+                setShowKitchenClosed(true);
+                return;
+            }
             toast.error(error.response?.data?.message || "Order placement failed");
         }
     };
@@ -491,7 +498,7 @@ function PickupOrder() {
                                     disabled={!selectedStore || Number(cart?.subtotal || 0) === 0}
                                     onClick={() => {
                                         console.log('[KitchenClosed][PickupOrder] Proceed btn clicked — storeOpen =', storeOpen);
-                                        if (storeOpen === false) {
+                                        if (storeOpen === false || storeBusy === true) {
                                             console.log('[KitchenClosed][PickupOrder] 🔴 BLOCKED — showing modal');
                                             setShowKitchenClosed(true);
                                             return;
