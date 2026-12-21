@@ -69,20 +69,34 @@ function allToppingNames(toppings) {
  * Calculate EXTRA cost: sum of paid toppings beyond the deal's free allowance.
  * Highest-priced toppings are covered by the free budget first (matching cashier logic).
  */
+/**
+ * Calculate extra topping charge beyond a deal group's free topping allowance.
+ * Every regular/premium topping consumes slots (even if its stored price is 0,
+ * e.g. signature recipe defaults) so $0 defaults never give a free pass to paid
+ * add-ons. Zero-price items consume freeSlots first; paid items are covered
+ * highest-price-first (matching cashier logic).
+ */
 function calcExtraCharge(toppings, freeAllowance = 0) {
-    const paid = [
+    const items = [
         ...(toppings?.countAsTwoToppings || [])
-            .filter(t => parseFloat(t.toppingsPrice || 0) > 0)
             .map(t => ({ price: parseFloat(t.toppingsPrice || 0), slots: t.toppingsPlacement === 'whole' ? 2 : 1 })),
         ...(toppings?.countAsOneToppings || [])
-            .filter(t => parseFloat(t.toppingsPrice || 0) > 0)
             .map(t => ({ price: parseFloat(t.toppingsPrice || 0), slots: 1 })),
-    ].sort((a, b) => b.price - a.price);
+    ].sort((a, b) => {
+        const aZero = a.price <= 0 ? 0 : 1;
+        const bZero = b.price <= 0 ? 0 : 1;
+        if (aZero !== bZero) return aZero - bZero; // $0 defaults consume freeSlots first
+        return b.price - a.price;                  // highest-priced paid toppings covered next
+    });
 
     let freeSlots = freeAllowance;
     let extra = 0;
-    paid.forEach(t => {
-        if (freeSlots >= t.slots) { freeSlots -= t.slots; } else { extra += t.price; }
+    items.forEach(t => {
+        if (freeSlots >= t.slots) {
+            freeSlots -= t.slots;
+        } else if (t.price > 0) {
+            extra += t.price;
+        }
     });
     return extra;
 }
@@ -409,15 +423,18 @@ function mapSigToppingList(sigList, toppingsDataCategory = []) {
     return sigList.map(t => {
         // Each entry in topping_as_x has { code, title/name, price }
         const code = t.code || t.toppingsCode;
+        const nameNorm = (t.title || t.name || t.toppingsName || '').trim().toLowerCase();
         const live = toppingsDataCategory.find(
             td => (td.toppingsCode || td.code) === code
+                || (nameNorm && (td.toppingsName || td.name || '').trim().toLowerCase() === nameNorm)
         );
+        const resolvedPrice = live?.toppingsPrice ?? String(t.price ?? '0.00');
         return {
-            toppingsCode:      code,
+            toppingsCode:      live?.toppingsCode || code,
             toppingsName:      t.title || t.name || t.toppingsName || 'Topping',
-            toppingsPrice:     live?.toppingsPrice ?? String(t.price ?? '0.00'),
+            toppingsPrice:     resolvedPrice,
             toppingsPlacement: 'whole',
-            amount:            live?.toppingsPrice ?? String(t.price ?? '0.00'),
+            amount:            resolvedPrice,
         };
     });
 }
