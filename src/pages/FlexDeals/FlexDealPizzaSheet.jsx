@@ -630,7 +630,16 @@ const FlexDealPizzaSheet = ({ group, existingSlot, onPick, onClose, settings }) 
     };
 
     const sigPizza = useMemo(() => signatures.find(p => p.code === sigCode) || null, [signatures, sigCode]);
-    const sigExtraCharge = calcExtraCharge(sigOptions.toppings, freeAllowance);
+    // Signature pizzas come with their own recipe toppings (e.g. 5 toppings on Veggie Supreme).
+    // Swapping within the recipe's own slot count is included, even if the deal's CYO freeAllowance is lower.
+    const sigDefaultSlots = useMemo(() => {
+        if (!sigDetails) return 0;
+        const twoSlots = (sigDetails.topping_as_2 || []).length * 2;
+        const oneSlots = (sigDetails.topping_as_1 || []).length;
+        return twoSlots + oneSlots;
+    }, [sigDetails]);
+    const sigEffectiveAllowance = Math.max(freeAllowance, sigDefaultSlots);
+    const sigExtraCharge = calcExtraCharge(sigOptions.toppings, sigEffectiveAllowance);
 
     const handleSigConfirm = () => {
         if (!sigCode) { toast.warning('Please select a signature pizza'); return; }
@@ -788,7 +797,7 @@ const FlexDealPizzaSheet = ({ group, existingSlot, onPick, onClose, settings }) 
                                                 setOptions={setSigOptions}
                                                 toppingsData={toppingsData}
                                                 settings={settings}
-                                                freeAllowance={freeAllowance}
+                                                freeAllowance={sigEffectiveAllowance}
                                                 toppingSheetOpen={toppingSheetOpen}
                                                 setToppingSheetOpen={setToppingSheetOpen}
                                                 indianStyleChoice={sigOptions?.indianStyleChoice ?? null}
