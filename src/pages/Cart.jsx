@@ -7,6 +7,7 @@ import { GlobalContext } from "../context/GlobalContext";
 import { toast } from "react-toastify";
 import { useLocation, useNavigate } from "react-router-dom";
 import MainCartList from "../components/_main/Cart/MainCartList";
+import TaxesAndFeesRow from "../components/_main/TaxesAndFeesRow";
 import LoadingLayout from "../layouts/LoadingLayout";
 import { useSelector } from "react-redux";
 import swal from "sweetalert";
@@ -167,25 +168,14 @@ function Cart() {
                                                         </span>
                                                     </li>
 
-                                                    {/* Tax Amount - Only if > 0 */}
-                                                    {cart?.taxAmount && Number(cart.taxAmount) > 0 && (
-                                                        <li>
-                                                            <span className="ttl">Tax ({cart?.taxPer || 0}%)</span>{" "}
-                                                            <span className="stts">
-                                                                $ {Number(cart.taxAmount).toFixed(2)}
-                                                            </span>
-                                                        </li>
-                                                    )}
-
-                                                    {/* Convenience Fee - Only if > 0 */}
-                                                    {cart?.convinenceCharges && Number(cart.convinenceCharges) > 0 && (
-                                                        <li>
-                                                            <span className="ttl">Convenience Fee ({cart?.convinencePer || 0}%)</span>{" "}
-                                                            <span className="stts">
-                                                                $ {Number(cart.convinenceCharges).toFixed(2)}
-                                                            </span>
-                                                        </li>
-                                                    )}
+                                                    {/* Taxes & Fees (combines Tax + Convenience Fee with (i) breakdown) */}
+                                                    <TaxesAndFeesRow
+                                                        taxAmount={cart?.taxAmount || 0}
+                                                        taxPercent={cart?.taxPer || 0}
+                                                        serviceFee={0}
+                                                        convenienceFee={cart?.convinenceCharges || 0}
+                                                        variant="cart"
+                                                    />
                                                 </ul>
                                                 <div className="ttl-all mt-2">
                                                     <span className="ttlnm">Grand Total</span>

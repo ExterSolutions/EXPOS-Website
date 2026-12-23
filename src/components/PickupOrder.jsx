@@ -7,6 +7,7 @@ import CartFunction from "./cart";
 import { useSocket } from "../context/SocketContext";
 import { applyCoupon, getStoreLocationByCity, orderPlace, settingApi } from "../services";
 import KitchenClosedModal from "./common/KitchenClosedModal";
+import TaxesAndFeesRow from "./_main/TaxesAndFeesRow";
 
 function PickupOrder() {
     const socket = useSocket();
@@ -384,17 +385,14 @@ function PickupOrder() {
                                         <span>-${discountAmount}</span>
                                     </div>
                                 )}
-                                {selectedStore && (
-                                    <div className="d-flex justify-content-between mb-2 text-muted">
-                                        <span>Tax ({taxPercent}%)</span>
-                                        <span>+${taxAmount}</span>
-                                    </div>
-                                )}
-                                {convinencePer > 0 && (
-                                    <div className="d-flex justify-content-between mb-2 text-muted">
-                                        <span>Convenience Fee ({convinencePer}%)</span>
-                                        <span>+${convinenceAmt}</span>
-                                    </div>
+                                {(selectedStore || convinencePer > 0) && (
+                                    <TaxesAndFeesRow
+                                        taxAmount={selectedStore ? taxAmount : 0}
+                                        taxPercent={taxPercent}
+                                        serviceFee={0}
+                                        convenienceFee={convinencePer > 0 ? convinenceAmt : 0}
+                                        variant="pickup"
+                                    />
                                 )}
 
                                 {/* Tip Section */}
