@@ -8,6 +8,7 @@ import { toast } from "react-toastify";
 import swal from "sweetalert";
 import * as Yup from "yup";
 import { GlobalContext } from "../context/GlobalContext";
+import TaxesAndFeesRow from "../components/_main/TaxesAndFeesRow";
 import CartFunction from "../components/cart";
 import { useSocket } from "../context/SocketContext";
 import LoadingLayout from "../layouts/LoadingLayout";
@@ -740,49 +741,16 @@ function AddressDetails() {
                 )}
             </div>
 
-            {/* 3. Service Fee */}
-            <div className="chk-line chk-line--service-fee" style={{ flexDirection: 'column', alignItems: 'stretch', gap: '2px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span>
-                        Service Fee
-                        {nashQuote.data?.provider && !confirmedSrvFee && (
-                            <span className="chk-est-badge">{nashQuote.data.provider}</span>
-                        )}
-                    </span>
-                    {nashQuote.loading ? (
-                        <span className="chk-shimmer" style={{ width: 60 }} />
-                    ) : resolvedCustDel != null ? (
-                        <span>$ {Number(resolvedSrvFee).toFixed(2)}</span>
-                    ) : (
-                        <span className="chk-pending-fee">—</span>
-                    )}
-                </div>
-                <div style={{ fontSize: '0.72rem', color: '#6b7280', lineHeight: 1.25 }}>
-                    {nashQuote.data?.disclosure || 'Service Fee helps cover third-party delivery partner and order fulfillment costs.'}
-                </div>
-            </div>
-
-            {/* Convenience Fee (if applicable) */}
-            {convCharges > 0 && (
-                <div className="chk-line">
-                    <span>Convenience Fee ({apiPricing?.convinencePer || cart?.convinencePer || 0}%)</span>
-                    <span>$ {convCharges.toFixed(2)}</span>
-                </div>
-            )}
-
-            {/* 4. Subtotal Before Applicable Tax */}
-            <div className="chk-line" style={{ borderTop: '1px dashed #e5e7eb', paddingTop: '6px', marginTop: '4px' }}>
-                <span>Subtotal Before Applicable Tax</span>
-                <span>$ {subtotalBeforeTax.toFixed(2)}</span>
-            </div>
-
-            {/* 5. Applicable Taxes */}
-            {taxVal > 0 && (
-                <div className="chk-line">
-                    <span>Applicable Taxes ({apiPricing?.taxPer || cart?.taxPer || 0}%)</span>
-                    <span>$ {taxVal.toFixed(2)}</span>
-                </div>
-            )}
+            {/* 3. Taxes & Fees (combines Service Fee + Convenience Fee + Applicable Taxes with (i) breakdown) */}
+            <TaxesAndFeesRow
+                taxAmount={taxVal}
+                taxPercent={apiPricing?.taxPer || cart?.taxPer || 0}
+                serviceFee={resolvedCustDel != null ? Number(resolvedSrvFee || 0) : 0}
+                convenienceFee={convCharges}
+                loading={nashQuote.loading}
+                pending={resolvedCustDel == null && taxVal <= 0 && convCharges <= 0}
+                variant="checkout"
+            />
 
             {/* Extra Delivery */}
             {apiPricing?.extraDeliveryCharges && Number(apiPricing.extraDeliveryCharges) > 0 && (
