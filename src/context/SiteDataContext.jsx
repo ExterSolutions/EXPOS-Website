@@ -43,6 +43,7 @@ export const SiteDataProvider = ({ children }) => {
 
         // ── Language — drives html lang="" + og:locale ────────────────────────
         language:       '',   // e.g. 'en', 'fr', 'es'
+        google_tag_id:  '',   // Optional Google Ads / Analytics / Tag Manager ID
 
         // ── Coordinates — populated only when admin provides them ─────────────
         geo:            { lat: '', lng: '' },
@@ -132,6 +133,7 @@ export const SiteDataProvider = ({ children }) => {
                     price_range:    d.price_range    || d.priceRange || '',
                     serves_cuisine: d.serves_cuisine || d.servesCuisine || [],
                     tagline:        d.tagline        || d.site_tagline || '',
+                    google_tag_id:  (d.google_tag_id || '').trim(),
                     // rating: { value, count } — only set when admin provides both
                     rating: (d.rating_value && d.rating_count)
                         ? { value: d.rating_value, count: d.rating_count }

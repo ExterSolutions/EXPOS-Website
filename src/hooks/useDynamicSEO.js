@@ -96,5 +96,39 @@ export const useDynamicSEO = (data) => {
             }
         }
 
+        // 4. Google Tag (optional — skipped completely if store has no google_tag_id)
+        const tagId = (data.google_tag_id || '').trim();
+        if (tagId) {
+            const existingScript = document.getElementById('dynamic-google-tag');
+            if (existingScript?.dataset.tagId !== tagId) {
+                if (existingScript) {
+                    existingScript.remove();
+                }
+
+                const isGtmContainer = tagId.toUpperCase().startsWith('GTM-');
+                const script = document.createElement('script');
+                script.id = 'dynamic-google-tag';
+                script.async = true;
+                script.dataset.tagId = tagId;
+
+                window.dataLayer = window.dataLayer || [];
+                window.gtag = window.gtag || function () {
+                    window.dataLayer.push(arguments);
+                };
+
+                if (isGtmContainer) {
+                    window.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
+                    window.gtag('js', new Date());
+                    script.src = `https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(tagId)}`;
+                } else {
+                    window.gtag('js', new Date());
+                    window.gtag('config', tagId);
+                    script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(tagId)}`;
+                }
+
+                document.head.appendChild(script);
+            }
+        }
+
     }, [data]);
 };
