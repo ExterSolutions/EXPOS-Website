@@ -8,6 +8,7 @@ import { useSocket } from "../context/SocketContext";
 import { applyCoupon, getStoreLocationByCity, orderPlace, settingApi } from "../services";
 import KitchenClosedModal from "./common/KitchenClosedModal";
 import TaxesAndFeesRow from "./_main/TaxesAndFeesRow";
+import { formatDataLayerItem, trackBeginCheckout } from "../utils/dataLayer";
 
 function PickupOrder() {
     const socket = useSocket();
@@ -104,6 +105,19 @@ function PickupOrder() {
             console.error("Settings fetch error", error);
         }
     };
+
+    const beginCheckoutFiredRef = useRef(false);
+    useEffect(() => {
+        if (!beginCheckoutFiredRef.current && Array.isArray(cart?.product) && cart.product.length > 0) {
+            beginCheckoutFiredRef.current = true;
+            trackBeginCheckout({
+                items: cart.product,
+                value: Number(cart?.subtotal || 0),
+                coupon: appliedCoupon?.code || "",
+                deliveryType: "pickup",
+            });
+        }
+    }, [cart?.product]);
 
     useEffect(() => {
         getStoreDetails();
@@ -276,6 +290,10 @@ function PickupOrder() {
                 deliveryType: selectedType,
                 orderFrom: "online",
                 grandTotal: response?.pricing?.grandTotal || grand_total,
+                taxAmount: response?.pricing?.taxAmount ?? taxAmount,
+                deliveryCharges: 0,
+                coupon: appliedCoupon?.code || "",
+                items: (cart?.product || []).map(formatDataLayerItem),
                 status: "pending",
             }));
 

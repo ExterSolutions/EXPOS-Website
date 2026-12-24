@@ -22,6 +22,7 @@ import { useNashQuote } from '../hooks/useNashQuote';
 import { CountdownTimer } from '../components/CountdownTimer';
 import KitchenClosedModal from '../components/common/KitchenClosedModal';
 import AddressAutofill, { extractCanadianAddressParts } from '../components/common/AddressAutofill';
+import { formatDataLayerItem, trackBeginCheckout } from '../utils/dataLayer';
 
 
 const normalizePhone = (raw) => {
@@ -533,6 +534,11 @@ function AddressDetails() {
             // Store order details + full context for socket safety-net in PaymentSuccess
             localStorage.setItem("OrderID", orderResponse.orderCode);
             localStorage.setItem("sessionId", orderResponse.sessionId);
+            trackBeginCheckout({
+                items: cart?.product || [],
+                value: orderResponse?.pricing?.grandTotal || finalGrandTotal,
+                deliveryType: "delivery",
+            });
             localStorage.setItem("pendingOrderMeta", JSON.stringify({
                 orderCode: orderResponse.orderCode,
                 orderNumber: orderResponse.orderNumber || orderResponse.data?.orderNumber || orderResponse.receiptNo || "",
@@ -542,6 +548,10 @@ function AddressDetails() {
                 deliveryType: "delivery",
                 orderFrom: "online",
                 grandTotal: orderResponse?.pricing?.grandTotal || finalGrandTotal,  // use backend-confirmed total
+                taxAmount: orderResponse?.pricing?.taxAmount ?? 0,
+                deliveryCharges: orderResponse?.pricing?.deliveryCharges ?? 0,
+                coupon: "",
+                items: (cart?.product || []).map(formatDataLayerItem),
                 status: "pending",
             }));
 

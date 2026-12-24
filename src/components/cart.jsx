@@ -1,4 +1,5 @@
 import { toast } from "react-toastify";
+import { trackAddToCart, trackRemoveFromCart } from "../utils/dataLayer";
 
 export default class CartFunction {
     getEmptyCart() {
@@ -69,6 +70,14 @@ export default class CartFunction {
         if (!Array.isArray(cartProduct) || cartProduct.length === 0) {
             this.clearCart(setCart);
             return;
+        }
+
+        let prevCount = 0;
+        try {
+            const prevRaw = JSON.parse(localStorage.getItem("cart") || "null");
+            prevCount = Array.isArray(prevRaw?.product) ? prevRaw.product.length : 0;
+        } catch (_) {
+            prevCount = 0;
         }
 
         let sub = 0.0;
@@ -146,12 +155,16 @@ export default class CartFunction {
         if (setCart) {
             setCart(currentCart);
         }
+        if (isEdit !== null && cartProduct.length > prevCount) {
+            trackAddToCart(cartProduct[cartProduct.length - 1]);
+        }
         // NOTE: Toast notifications are intentionally handled by
         // the calling component, not here, to avoid duplicate toasts.
     }
 
     deleteCart(cartProduct, cart, setCart, settings, selectedStore) {
         if (!cartProduct) return;
+        trackRemoveFromCart(cartProduct);
 
         let sourceProducts = Array.isArray(cart?.product) ? cart.product : [];
         if (sourceProducts.length === 0) {
@@ -253,6 +266,9 @@ export default class CartFunction {
         localStorage.setItem("cart", JSON.stringify(currentCart));
         if (setCart) {
             setCart(currentCart);
+        }
+        if (isEdit !== null && cartProduct.length > prevCount) {
+            trackAddToCart(cartProduct[cartProduct.length - 1]);
         }
         toast.error("Product Deleted Successfully...");
     }
