@@ -15,9 +15,13 @@ const getDataLayer = () => {
 };
 
 export const pushToDataLayer = (payload) => {
-    const dl = getDataLayer();
-    if (!dl || !payload || typeof payload !== 'object') return;
-    dl.push(payload);
+    try {
+        const dl = getDataLayer();
+        if (!dl || !payload || typeof payload !== 'object') return;
+        dl.push(payload);
+    } catch (_) {
+        // Never let analytics/GTM interfere with order flow
+    }
 };
 
 export const formatDataLayerItem = (product = {}) => {
