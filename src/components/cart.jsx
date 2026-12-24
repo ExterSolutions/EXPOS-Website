@@ -267,9 +267,6 @@ export default class CartFunction {
         if (setCart) {
             setCart(currentCart);
         }
-        if (isEdit !== null && cartProduct.length > prevCount) {
-            trackAddToCart(cartProduct[cartProduct.length - 1]);
-        }
         toast.error("Product Deleted Successfully...");
     }
 
