@@ -7,6 +7,7 @@ import { GlobalContext } from '../context/GlobalContext';
 import { useSiteData } from '../components/_main/Header/hooks/useSiteData';
 import PageSEO from '../components/_main/PageSEO';
 import { paymentVerified } from '../services';
+import { trackPurchase } from '../utils/dataLayer';
 
 // ── MODULE-LEVEL: fires at JS parse time, before React mounts ──────────────
 console.log('[🔔 PaymentSuccess MODULE] JS loaded at', new Date().toISOString());
@@ -160,10 +161,22 @@ const PaymentSuccess = () => {
                     console.log('  status       =', meta.status);
                     // ─────────────────────────────────────────────────────────────────
                     await notifySocketServer(meta);
+                    trackPurchase({
+                        transactionId: meta.orderCode || verifyOrderCode,
+                        value: meta.grandTotal || 0,
+                        tax: meta.taxAmount || 0,
+                        shipping: meta.deliveryCharges || 0,
+                        coupon: meta.coupon || '',
+                        deliveryType: meta.deliveryType || '',
+                        items: meta.items || [],
+                    });
                 } catch (e) {
                     console.error('[🔔 PaymentSuccess] ❌ Error notifying socket server:', e);
                 }
             } else {
+                if (verifyOrderCode) {
+                    trackPurchase({ transactionId: verifyOrderCode });
+                }
                 console.warn('[🔔 PaymentSuccess] ⚠️ No pendingOrderMeta found — socket notification skipped');
                 console.warn('[🔔 PaymentSuccess] All localStorage keys:', Object.keys(localStorage));
             }
